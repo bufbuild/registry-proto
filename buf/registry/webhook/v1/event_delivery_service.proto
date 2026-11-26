@@ -31,7 +31,8 @@ service EventDeliveryService {
   }
   // Send Events in EVENT_DELIVERY_STATE_PENDING or EVENT_DELIVERY_STATE_FAILED again.
   //
-  // A failed send is reflected in EventDelivery in the response, not as a connect error.
+  // A failure to deliver an Event is reflected in its EventDelivery in the response, not as a
+  // connect error.
   rpc RedeliverEvents(RedeliverEventsRequest) returns (RedeliverEventsResponse) {
     option (buf.registry.priv.extension.v1beta1.method).required_permission = "bsr.webhook.update";
   }

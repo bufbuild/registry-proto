@@ -26,7 +26,8 @@ option go_package = "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/r
 // The delivery of an Event to a Webhook.
 //
 // Each Event, other than a ping, has exactly one EventDelivery, with 0 or more delivery
-// attempts.
+// attempts. A delivery attempt may result in sending an HTTP request to the receiver, or
+// fail without sending anything.
 //
 // EventDeliveries are deleted after the retention period configured for the BSR instance.
 message EventDelivery {
@@ -62,37 +63,35 @@ message EventDelivery {
     (buf.validate.field).enum.defined_only = true,
     (buf.validate.field).enum.not_in = 0
   ];
-  // The number of times the Event has been sent.
-  uint32 attempt_count = 6;
+  // The reason why the last attempt failed.
+  //
+  // Unset if there have been no attempts or the last attempt succeeded.
+  EventDeliveryFailureReason last_failure_reason = 6 [(buf.validate.field).enum.defined_only = true];
   // The time of the last attempt.
   //
   // Unset if there have been no attempts.
   google.protobuf.Timestamp last_attempt_time = 7;
   // The HTTP status of the receiver's response to the last attempt.
   //
-  // Unset if the receiver did not respond.
+  // Unset if last_attempt_time is unset or if the receiver did not respond.
   optional uint32 last_http_status_code = 8 [
     (buf.validate.field).uint32.gte = 100,
     (buf.validate.field).uint32.lte = 599
   ];
-  // The reason the last attempt failed.
-  //
-  // Unset if there have been no attempts or the last attempt succeeded.
-  EventDeliveryFailureReason last_failure_reason = 9 [(buf.validate.field).enum.defined_only = true];
 }
 
 // The state of an EventDelivery.
 enum EventDeliveryState {
   EVENT_DELIVERY_STATE_UNSPECIFIED = 0;
-  // The Event has not been acknowledged yet and will be resent (or sent for the first time).
+  // The Event has not been acknowledged yet.
   EVENT_DELIVERY_STATE_PENDING = 1;
   // The receiver acknowledged the Event.
   EVENT_DELIVERY_STATE_SUCCEEDED = 2;
-  // Every attempt failed. The Event will not be sent again unless redelivered.
+  // The Event could not be delivered. The Event will not be sent again unless redelivered by RedeliverEvents.
   EVENT_DELIVERY_STATE_FAILED = 3;
 }
 
-// The reason an attempt to send an Event failed.
+// The reason why a delivery attempt failed.
 enum EventDeliveryFailureReason {
   EVENT_DELIVERY_FAILURE_REASON_UNSPECIFIED = 0;
   // The receiver responded with an HTTP status other than 200.
@@ -103,6 +102,6 @@ enum EventDeliveryFailureReason {
   EVENT_DELIVERY_FAILURE_REASON_TIMEOUT = 3;
   // The receiver could not be reached.
   EVENT_DELIVERY_FAILURE_REASON_CONNECTION_ERROR = 4;
-  // The BSR could not send the Event.
+  // The BSR failed before sending a request to the receiver.
   EVENT_DELIVERY_FAILURE_REASON_INTERNAL_ERROR = 5;
 }

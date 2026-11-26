@@ -39,9 +39,10 @@ option go_package = "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/r
 // 200, Content-Type: application/json, and the body "{}". Any other response is a
 // failure.
 //
-// Receivers must respond within 10 seconds, or the attempt is treated as failed. Failed
-// attempts are retried for a limited time. An Event may be delivered more than once and
-// out of order. Use the Event id to deduplicate.
+// Receivers must respond within 10 seconds, or the attempt is treated as failed. Attempts
+// that fail for a reason other than EVENT_DELIVERY_FAILURE_REASON_INTERNAL_ERROR are
+// retried for a limited time. An Event may be delivered more than once and out of order.
+// Use the Event id to deduplicate.
 //
 // An Event can be sent again within the retention period.
 //
