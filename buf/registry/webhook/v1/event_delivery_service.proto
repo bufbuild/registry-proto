@@ -34,7 +34,7 @@ service EventDeliveryService {
   // A failure to deliver an Event is reflected in its EventDelivery in the response, not as a
   // connect error.
   rpc RedeliverEvents(RedeliverEventsRequest) returns (RedeliverEventsResponse) {
-    option (buf.registry.priv.extension.v1beta1.method).required_permission = "bsr.webhook.update";
+    option (buf.registry.priv.extension.v1beta1.method).required_permission = "bsr.webhook.create";
   }
 }
 
