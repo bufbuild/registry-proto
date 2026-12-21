@@ -17,6 +17,7 @@ syntax = "proto3";
 package buf.registry.webhook.v1;
 
 import "buf/registry/priv/extension/v1beta1/extension.proto";
+import "buf/registry/webhook/v1/event.proto";
 import "buf/registry/webhook/v1/event_delivery.proto";
 import "buf/registry/webhook/v1/webhook.proto";
 import "buf/validate/validate.proto";
@@ -26,6 +27,16 @@ option go_package = "buf.build/gen/go/bufbuild/registry/protocolbuffers/go/buf/r
 service EventDeliveryService {
   // List EventDeliveries for a Webhook.
   rpc ListEventDeliveries(ListEventDeliveriesRequest) returns (ListEventDeliveriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (buf.registry.priv.extension.v1beta1.method).required_permission = "bsr.webhook.get";
+  }
+  // Get the latest EventDelivery of the Webhooks.
+  rpc GetLatestEventDeliveries(GetLatestEventDeliveriesRequest) returns (GetLatestEventDeliveriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+    option (buf.registry.priv.extension.v1beta1.method).required_permission = "bsr.webhook.get";
+  }
+  // Get Events by id.
+  rpc GetEvents(GetEventsRequest) returns (GetEventsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
     option (buf.registry.priv.extension.v1beta1.method).required_permission = "bsr.webhook.get";
   }
@@ -70,6 +81,7 @@ message ListEventDeliveriesRequest {
     (buf.validate.field).repeated.items.enum.not_in = 0
   ];
 }
+
 message ListEventDeliveriesResponse {
   // The next page token.
   //
@@ -77,6 +89,46 @@ message ListEventDeliveriesResponse {
   string next_page_token = 1 [(buf.validate.field).string.max_len = 4096];
   // The listed EventDeliveries.
   repeated EventDelivery event_deliveries = 2;
+}
+
+message GetLatestEventDeliveriesRequest {
+  // The Webhooks to get the latest EventDelivery of.
+  repeated WebhookRef webhook_refs = 1 [
+    (buf.validate.field).repeated.min_items = 1,
+    (buf.validate.field).repeated.max_items = 250
+  ];
+}
+
+message GetLatestEventDeliveriesResponse {
+  // The latest EventDelivery of a requested Webhook.
+  message LatestEventDelivery {
+    // The id of the Webhook.
+    string webhook_id = 1 [
+      (buf.validate.field).required = true,
+      (buf.validate.field).string.tuuid = true
+    ];
+    // The Webhook's EventDelivery with the newest event_time.
+    //
+    // Unset if the Webhook has no EventDeliveries or the EventDeliveries were deleted after the retention period.
+    EventDelivery event_delivery = 2;
+  }
+  // The latest EventDeliveries in the same order as requested.
+  repeated LatestEventDelivery latest_event_deliveries = 1 [(buf.validate.field).repeated.min_items = 1];
+}
+
+message GetEventsRequest {
+  // The Events to get.
+  repeated string event_ids = 1 [
+    (buf.validate.field).repeated.min_items = 1,
+    (buf.validate.field).repeated.max_items = 250,
+    (buf.validate.field).repeated.unique = true,
+    (buf.validate.field).repeated.items.string.tuuid = true
+  ];
+}
+
+message GetEventsResponse {
+  // The Events in the same order as requested.
+  repeated Event events = 1 [(buf.validate.field).repeated.min_items = 1];
 }
 
 message RedeliverEventsRequest {
@@ -88,6 +140,7 @@ message RedeliverEventsRequest {
     (buf.validate.field).repeated.items.string.tuuid = true
   ];
 }
+
 message RedeliverEventsResponse {
   // The EventDeliveries of the redelivered Events, in the same order as requested.
   repeated EventDelivery event_deliveries = 1 [(buf.validate.field).repeated.min_items = 1];
